@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<title>THUNDER LEAGUE PRO - LOGO SYNC EDITION</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Prompt:wght@200;400;600&display=swap" rel="stylesheet">
+
+<style>
+:root {
+    --primary: #00d2ff;
+    --accent: #ffee00;
+    --space-bg: #01040f;
+    --glass: rgba(10, 20, 40, 0.85);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+    background: var(--space-bg);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    font-family: 'Prompt', sans-serif;
+    color: white;
+    overflow: hidden;
+    position: relative;
+}
+
+/* --- 🌌 SPACE EFFECTS --- */
+.star {
+    position: absolute;
+    background: white;
+    border-radius: 50%;
+    opacity: 0.5;
+    animation: twinkle var(--duration) infinite;
+}
+@keyframes twinkle { 0%, 100% { opacity: 0.3; } 50% { opacity: 1; } }
+
+.meteor {
+    position: absolute;
+    width: 2px; height: 60px;
+    background: linear-gradient(to bottom, transparent, #fff);
+    transform: rotate(-35deg);
+    opacity: 0;
+    animation: meteorFall 7s linear infinite;
+}
+@keyframes meteorFall {
+    0% { transform: translate(100vw, -10vh) rotate(-35deg); opacity: 0; }
+    10% { opacity: 1; }
+    100% { transform: translate(-10vw, 100vh) rotate(-35deg); opacity: 0; }
+}
+
+/* --- 🚀 CONTAINER --- */
+.container {
+    width: 98vw;
+    max-width: 1150px;
+    height: 96vh;
+    background: var(--glass);
+    backdrop-filter: blur(25px);
+    border: 1px solid rgba(0, 210, 255, 0.3);
+    border-radius: 24px;
+    padding: 10px 20px;
+    display: flex;
+    flex-direction: column;
+    z-index: 10;
+    box-shadow: 0 0 50px rgba(0,0,0,0.9);
+    animation: float 6s ease-in-out infinite;
+}
+@keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+
+header { text-align: center; margin-bottom: 5px; }
+
+.main-logo img {
+    width: 90px;
+    filter: drop-shadow(0 0 15px var(--primary));
+    animation: glow 3s ease-in-out infinite;
+}
+@keyframes glow { 0%, 100% { filter: drop-shadow(0 0 10px var(--primary)); } 50% { filter: drop-shadow(0 0 25px var(--primary)); } }
+
+h1 {
+    font-family: 'Bebas Neue';
+    font-size: 2.2rem;
+    letter-spacing: 4px;
+    color: var(--accent);
+    text-shadow: 0 0 15px gold;
+    margin-top: -5px;
+}
+
+/* --- 📋 TABLE --- */
+.table-area { flex: 1; overflow: hidden; }
+
+table { width: 100%; border-collapse: separate; border-spacing: 0 4px; }
+
+thead th {
+    font-size: 0.7rem;
+    color: var(--primary);
+    border-bottom: 2px solid var(--primary);
+    padding: 5px;
+}
+
+tbody tr { background: rgba(255, 255, 255, 0.02); transition: 0.2s; }
+tbody tr:hover { background: rgba(0, 210, 255, 0.1); }
+
+td { padding: 5px 4px; text-align: center; font-size: 0.9rem; }
+
+.pos { font-family: 'Bebas Neue'; color: var(--primary); font-size: 1.2rem; width: 35px; }
+
+/* 🖼️ LOGO UPLOAD AREA */
+.logo-cell { width: 50px; position: relative; }
+.team-logo-preview {
+    width: 35px; height: 35px;
+    border-radius: 5px;
+    object-fit: contain;
+    background: rgba(255,255,255,0.05);
+    cursor: pointer;
+    border: 1px dashed rgba(0, 210, 255, 0.3);
+    transition: 0.3s;
+}
+.team-logo-preview:hover { transform: scale(1.1); border-color: var(--primary); }
+
+.team-name { text-align: left; width: 200px; font-weight: 400; font-size: 0.95rem; }
+.highlight-col { color: var(--accent); font-weight: 700; font-size: 1.1rem; }
+.diff-col { color: #888; font-size: 0.8rem; }
+
+input[type="file"] { display: none; }
+</style>
+</head>
+
+<body>
+
+<div id="stars"></div>
+<div class="meteor"></div>
+
+<div class="container">
+    <header>
+        <div class="main-logo"><img src="t1.png" alt="Main Logo"></div>
+        <h1>THUNDER LEAGUE WING 3</h1>
+    </header>
+
+    <div class="table-area">
+        <table>
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>LOGO</th>
+                    <th style="text-align:left">TEAM NAME</th>
+                    <th>P</th><th>W</th><th>D</th><th>L</th><th>GF</th><th>GA</th><th>+/-</th><th>PTS</th>
+                </tr>
+            </thead>
+            <tbody id="table-body"></tbody>
+        </table>
+    </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+import { getDatabase, ref, onValue, set } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+
+const firebaseConfig = {
+    apiKey: "AIzaSyBIZ4QHpGJqZ-Ick6lVJ13Kk_1p1VUIAkI",
+    authDomain: "thunder-league-30b50.firebaseapp.com",
+    databaseURL: "https://thunder-league-30b50-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "thunder-league-30b50",
+    storageBucket: "thunder-league-30b50.firebasestorage.app",
+    messagingSenderId: "671217507704",
+    appId: "1:671217507704:web:2a2412342aeb0fbaa07c8d"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+const leagueRef = ref(db, 'league_data_v13');
+
+// ดึงข้อมูลและสร้างตาราง
+onValue(leagueRef, (snapshot) => {
+    const data = snapshot.val();
+    if (data) {
+        render(data);
+    } else {
+        const defaultTeams = [
+            "Thunder City", "Storm United", "Lightning FC", "Cloud FC", 
+            "Rainy Rovers", "Windy Town", "Flash Stars", "Bolt Academy", 
+            "Ocean Blue", "Dark Night", "Golden Sun", "Fire Wings", "Iron Gate"
+        ].map(name => ({
+            name, logo: "https://cdn-icons-png.flaticon.com/512/1828/1828884.png", 
+            p:0, w:0, d:0, l:0, gf:0, ga:0, diff:0, pts:0
+        }));
+        set(leagueRef, defaultTeams);
+    }
+});
+
+function render(data) {
+    const tbody = document.getElementById("table-body");
+    tbody.innerHTML = "";
+    data.forEach((item, i) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+            <td class="pos">${i+1}</td>
+            <td class="logo-cell">
+                <label for="upload-${i}">
+                    <img src="${item.logo}" class="team-logo-preview" id="preview-${i}">
+                </label>
+                <input type="file" id="upload-${i}" accept="image/*" onchange="handleLogoUpload(event, ${i})">
+            </td>
+            <td class="team-name" contenteditable="true" onblur="syncData()">${item.name}</td>
+            <td contenteditable="true" onblur="syncData()">${item.p}</td>
+            <td contenteditable="true" onblur="syncData()">${item.w}</td>
+            <td contenteditable="true" onblur="syncData()">${item.d}</td>
+            <td contenteditable="true" onblur="syncData()">${item.l}</td>
+            <td contenteditable="true" onblur="syncData()" style="color:#00ff88">${item.gf}</td>
+            <td contenteditable="true" onblur="syncData()" style="color:#ff4d4d">${item.ga}</td>
+            <td class="diff-col">${item.gf - item.ga}</td>
+            <td class="highlight-col">${(item.w * 3) + (item.d * 1)}</td>
+        `;
+        tbody.appendChild(tr);
+    });
+}
+
+// ฟังก์ชันอัพโหลดรูปภาพและเปลี่ยนเป็น Base64 เพื่อเซฟลง Database
+window.handleLogoUpload = function(event, index) {
+    const file = event.target.files[0];
+    if (file) {
+        // จำกัดขนาดรูปภาพไม่ให้ใหญ่เกินไปสำหรับ Firebase Realtime Database
+        if (file.size > 100000) { 
+            alert("รูปภาพใหญ่เกินไป! โปรดใช้รูปที่มีขนาดเล็กกว่า 100KB");
+            return;
+        }
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const preview = document.getElementById(`preview-${index}`);
+            preview.src = e.target.result;
+            syncData(); // เซฟลง Firebase ทันที
+        };
+        reader.readAsDataURL(file);
+    }
+};
+
+window.syncData = function() {
+    const rows = document.querySelectorAll('#table-body tr');
+    let newData = Array.from(rows).map(row => {
+        const cells = row.cells;
+        const logoImg = row.querySelector('.team-logo-preview').src;
+        const w = parseInt(cells[4].innerText) || 0;
+        const d = parseInt(cells[5].innerText) || 0;
+        const gf = parseInt(cells[7].innerText) || 0;
+        const ga = parseInt(cells[8].innerText) || 0;
+
+        return {
+            logo: logoImg,
+            name: cells[2].innerText,
+            p: parseInt(cells[3].innerText) || 0,
+            w: w, d: d,
+            l: parseInt(cells[6].innerText) || 0,
+            gf: gf, ga: ga,
+            diff: gf - ga,
+            pts: (w * 3) + d
+        };
+    });
+
+    // เรียงลำดับ แต้ม > ผลต่าง > ประตูได้
+    newData.sort((a,b) => (b.pts - a.pts) || (b.diff - a.diff) || (b.gf - a.gf));
+    set(leagueRef, newData);
+};
+
+// --- ✨ Starry Background ---
+const starsContainer = document.getElementById('stars');
+for (let i = 0; i < 50; i++) {
+    const star = document.createElement('div');
+    star.className = 'star';
+    star.style.width = star.style.height = Math.random() * 3 + 'px';
+    star.style.left = Math.random() * 100 + 'vw';
+    star.style.top = Math.random() * 100 + 'vh';
+    star.style.setProperty('--duration', Math.random() * 3 + 2 + 's');
+    starsContainer.appendChild(star);
+}
+</script>
+
+</body>
+</html>
